@@ -37,6 +37,7 @@ no external assets, no network requests.
 | R | Restart race |
 | P | Pause / resume |
 | M | Mute / unmute |
+| On-screen buttons (touch devices) | Steer, gas, brake / reverse and drift pedals plus a Start button — shown automatically on phones & tablets, feeding the same input state as the keyboard |
 
 A lap only counts after passing all four sector gates in order, so cutting
 the infield through the snow never pays. The HUD shows lap, position, race
@@ -71,6 +72,7 @@ game/
     config.js      palette, physics tuning, track points, car roster
     random.js      seeded RNG + math helpers
     input.js       keyboard state
+    touch.js       on-screen touch controls (mobile), same input state
     world.js       track geometry, surfaces, sector gates
     cars.js        car physics + AI drivers
     render.js      all canvas drawing, camera, effects, minimap

@@ -9,6 +9,7 @@ import { buildTrack, sampleAt, nearestOnTrack, sectorAt, startPose } from "./wor
 import { createCar, stepCar, aiControl, collideCars, speedOf, forwardSpeed } from "./cars.js";
 import { createCamera, updateCamera, snapCamera, drawScene, drawMinimap, Effects } from "./render.js";
 import { Input } from "./input.js";
+import { TouchControls } from "./touch.js";
 import { GameAudio } from "./audio.js";
 import { makeRng, clamp, angleDelta } from "./random.js";
 import { parseShotParams, setupShot } from "./shots.js";
@@ -37,6 +38,9 @@ const game = {
 };
 
 const input = new Input(window);
+// On touch devices this adds on-screen pedals/buttons that feed the same
+// input state; on desktop (and in shot mode) it stays completely inert.
+const touch = new TouchControls(input, canvas, () => game.state, game.shotMode);
 const audio = new GameAudio();
 const sprayRng = makeRng(seed * 31 + 3);
 
@@ -236,17 +240,37 @@ function drawHUD() {
   ctx.textAlign = "left";
   ctx.fillText("km/h", VIEW_W - 56, VIEW_H - 62);
   if (player.offTrack) {
-    ctx.fillStyle = PALETTE.amberSoft;
+    // Dark backing pill: the pale amber text alone vanished against snow.
     ctx.font = "bold 13px system-ui, sans-serif";
+    const label = "SNOW — SLOW!";
+    const w = ctx.measureText(label).width;
+    ctx.fillStyle = "rgba(7, 11, 30, 0.85)";
+    ctx.beginPath();
+    ctx.roundRect(VIEW_W - 36 - w, VIEW_H - 109, w + 24, 24, 12);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255, 179, 71, 0.65)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = PALETTE.amber;
     ctx.textAlign = "right";
-    ctx.fillText("SNOW — SLOW!", VIEW_W - 24, VIEW_H - 104);
+    ctx.fillText(label, VIEW_W - 24, VIEW_H - 104);
   }
 
   if (player.wrongWay && game.state === "racing") {
-    ctx.fillStyle = PALETTE.danger;
+    // Same dark-pill treatment as the snow warning, for readability.
     ctx.font = "bold 30px system-ui, sans-serif";
+    const label = "WRONG WAY!";
+    const w = ctx.measureText(label).width;
+    ctx.fillStyle = "rgba(7, 11, 30, 0.85)";
+    ctx.beginPath();
+    ctx.roundRect(VIEW_W / 2 - w / 2 - 18, 110, w + 36, 48, 12);
+    ctx.fill();
+    ctx.strokeStyle = PALETTE.danger;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.fillStyle = PALETTE.danger;
     ctx.textAlign = "center";
-    ctx.fillText("WRONG WAY!", VIEW_W / 2, 120);
+    ctx.fillText(label, VIEW_W / 2, 120);
   }
   if (audio.muted) {
     ctx.fillStyle = PALETTE.textDim;
@@ -281,7 +305,7 @@ function drawTitle() {
   ctx.font = "16px system-ui, sans-serif";
   ctx.fillText("The ice is real: every corner is a controlled slide. Feather the throttle, catch the drift.", VIEW_W / 2, 190);
 
-  panel(VIEW_W / 2 - 215, 232, 430, 168);
+  panel(VIEW_W / 2 - 215, 232, 430, 192);
   ctx.fillStyle = PALETTE.text;
   ctx.font = "bold 16px system-ui, sans-serif";
   ctx.fillText("CONTROLS", VIEW_W / 2, 250);
@@ -292,6 +316,7 @@ function drawTitle() {
     "Handbrake drift — SPACE",
     "Pause — P      Mute — M",
     "Restart race — R",
+    "Touch — on-screen pedals & buttons on phones & tablets",
     `${RACE.laps} laps · ${RACE.cars} cars · first across the line wins`,
   ];
   lines.forEach((line, i) => ctx.fillText(line, VIEW_W / 2, 280 + i * 24));
@@ -406,6 +431,7 @@ function frame(ts) {
 
   const player = game.cars[0];
   audio.setEngine(clamp(Math.abs(forwardSpeed(player)) / 300, 0, 1), game.state === "racing" && !game.paused);
+  touch.refresh();
   input.endFrame();
   void renderTime;
 }
